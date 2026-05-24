@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高考志愿填报推荐系统</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+    min-height: 100vh;
+    color: #e0e0e0;
+    padding: 20px;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+  }
+  header {
+    text-align: center;
+    padding: 40px 0 30px;
+  }
+  header h1 {
+    font-size: 2.2em;
+    font-weight: 700;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 2px;
+  }
+  header p {
+    color: #8888aa;
+    margin-top: 8px;
+    font-size: 0.95em;
+  }
+  .card {
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px;
+    padding: 30px;
+    margin-bottom: 20px;
+  }
+  .input-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .input-group label {
+    display: block;
+    font-size: 0.85em;
+    color: #9999bb;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .input-group select, .input-group input {
+    width: 100%;
+    padding: 12px 14px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    color: #fff;
+    font-size: 1em;
+    transition: all 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .input-group select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' fill='none' /%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+  .input-group select:focus, .input-group input:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102,126,234,0.25);
+  }
+  .input-group select option {
+    background: #1a1a3e;
+    color: #fff;
+  }
+  .subject-group {
+    display: flex;
+    gap: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.15);
+  }
+  .subject-group input[type="radio"] { display: none; }
+  .subject-group label {
+    flex: 1;
+    padding: 12px 0;
+    text-align: center;
+    cursor: pointer;
+    background: rgba(255,255,255,0.04);
+    color: #8888aa;
+    transition: all 0.2s;
+    font-size: 0.95em;
+    margin-bottom: 0;
+    border-right: 1px solid rgba(255,255,255,0.08);
+  }
+  .subject-group label:last-child { border-right: none; }
+  .subject-group input[type="radio"]:checked + label {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+  }
+  .btn-submit {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-size: 1.1em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s;
+    letter-spacing: 1px;
+  }
+  .btn-submit:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(102,126,234,0.4);
+  }
+  .btn-submit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .btn-submit.loading {
+    position: relative;
+  }
+  .loading-text::after {
+    content: '...';
+    animation: dots 1.5s steps(4, end) infinite;
+  }
+  @keyframes dots {
+    0%, 20% { content: '.'; }
+    40% { content: '..'; }
+    60%, 100% { content: '...'; }
+  }
+
+  /* 状态提示 */
+  .status-bar {
+    display: none;
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    font-size: 0.9em;
+    line-height: 1.5;
+  }
+  .status-bar.loading {
+    display: block;
+    background: rgba(102,126,234,0.15);
+    border: 1px solid rgba(102,126,234,0.3);
+    color: #99aaff;
+  }
+  .status-bar.error {
+    display: block;
+    background: rgba(234,67,53,0.12);
+    border: 1px solid rgba(234,67,53,0.3);
+    color: #ff9999;
+  }
+  .status-bar.success {
+    display: block;
+    background: rgba(52,168,83,0.12);
+    border: 1px solid rgba(52,168,83,0.3);
+    color: #99dd99;
+  }
+  .progress-bar {
+    height: 3px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+
+  /* 结果 */
+  .result-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 20px;
+    margin-bottom: 12px;
+    transition: all 0.2s;
+    animation: fadeInUp 0.4s ease forwards;
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  .result-card:hover {
+    background: rgba(255,255,255,0.08);
+    border-color: rgba(255,255,255,0.15);
+  }
+  @keyframes fadeInUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .result-card:nth-child(1) { animation-delay: 0.05s; }
+  .result-card:nth-child(2) { animation-delay: 0.10s; }
+  .result-card:nth-child(3) { animation-delay: 0.15s; }
+  .result-card:nth-child(4) { animation-delay: 0.20s; }
+  .result-card:nth-child(5) { animation-delay: 0.25s; }
+  .result-card:nth-child(6) { animation-delay: 0.30s; }
+  .result-card:nth-child(7) { animation-delay: 0.35s; }
+  .result-card:nth-child(8) { animation-delay: 0.40s; }
+  .result-card:nth-child(9) { animation-delay: 0.45s; }
+  .result-card:nth-child(10) { animation-delay: 0.50s; }
+
+  .result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .result-rank {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.9em;
+    flex-shrink: 0;
+    margin-right: 12px;
+  }
+  .rank-1 { background: linear-gradient(135deg, #f7b731, #f5a623); color: #1a1a3e; }
+  .rank-2 { background: linear-gradient(135deg, #a8b8c8, #8899aa); color: #fff; }
+  .rank-3 { background: linear-gradient(135deg, #d4a574, #b88456); color: #fff; }
+  .rank-other { background: rgba(255,255,255,0.08); color: #99aacc; }
+
+  .result-school {
+    flex: 1;
+  }
+  .result-school-name {
+    font-size: 1.15em;
+    font-weight: 600;
+    color: #fff;
+  }
+  .result-school-level {
+    display: inline-block;
+    font-size: 0.72em;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(102,126,234,0.2);
+    color: #99aaff;
+    margin-left: 8px;
+  }
+  .result-major {
+    font-size: 0.92em;
+    color: #ccddff;
+    margin-top: 3px;
+  }
+  .result-score-info {
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .result-score-info .min-score {
+    font-size: 1.3em;
+    font-weight: 700;
+    color: #667eea;
+  }
+  .result-score-info .score-label {
+    font-size: 0.75em;
+    color: #8888aa;
+  }
+  .result-score-info .score-diff {
+    font-size: 0.82em;
+    margin-top: 2px;
+  }
+  .diff-positive { color: #4caf50; }
+  .diff-negative { color: #ff7043; }
+
+  .result-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .result-tag {
+    font-size: 0.75em;
+    padding: 2px 10px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+
+  .result-reason {
+    font-size: 0.85em;
+    color: #9999bb;
+    line-height: 1.6;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .result-meta {
+    display: flex;
+    gap: 16px;
+    margin-top: 6px;
+    font-size: 0.78em;
+    color: #7777aa;
+  }
+  .result-meta span { display: flex; align-items: center; gap: 4px; }
+
+  .disclaimer {
+    text-align: center;
+    padding: 16px;
+    font-size: 0.8em;
+    color: #666688;
+    line-height: 1.6;
+  }
+  .disclaimer a { color: #667eea; text-decoration: none; }
+
+  .results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .results-header h2 { font-size: 1.2em; color: #ccddff; }
+  .results-header .meta { font-size: 0.8em; color: #7777aa; }
+
+  .no-results {
+    text-align: center;
+    padding: 40px 20px;
+    color: #8888aa;
+  }
+  .no-results p { margin-top: 8px; font-size: 0.9em; }
+
+  @media (max-width: 640px) {
+    body { padding: 12px; }
+    .card { padding: 20px; }
+    .input-group { grid-template-columns: 1fr; gap: 12px; }
+    header h1 { font-size: 1.5em; }
+    .result-header { flex-wrap: wrap; }
+    .result-score-info { width: 100%; text-align: left; margin-top: 8px; }
+    .container { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🎓 高考志愿填报推荐</h1>
+    <p>基于 gaokao.cn 官方数据的智能推荐系统 · 仅供参考</p>
+  </header>
+
+  <div class="card">
+    <form id="queryForm">
+      <div class="input-group">
+        <div>
+          <label for="province">📍 参加高考的省份</label>
+          <select id="province" required>
+            <option value="">— 请选择省份 —</option>
+          </select>
+        </div>
+        <div>
+          <label for="score">📊 高考分数</label>
+          <input type="number" id="score" placeholder="输入分数 (0-750)" min="0" max="750" required>
+        </div>
+        <div>
+          <label for="year">📅 参考年份</label>
+          <select id="year">
+            <option value="2024" selected>2024年（最新）</option>
+            <option value="2023">2023年</option>
+            <option value="2022">2022年</option>
+            <option value="2021">2021年</option>
+          </select>
+        </div>
+        <div>
+          <label>📚 报考科类</label>
+          <div class="subject-group">
+            <input type="radio" name="subject" id="subject-li" value="理科" checked>
+            <label for="subject-li">🔬 理科/物理组</label>
+            <input type="radio" name="subject" id="subject-wen" value="文科">
+            <label for="subject-wen">📖 文科/历史组</label>
+          </div>
+          <div id="subjectHint" style="margin-top:6px;font-size:0.75em;color:#7777aa;line-height:1.5;min-height:1.2em;"></div>
+        </div>
+      </div>
+      <button type="submit" class="btn-submit" id="submitBtn">💡 开始智能推荐</button>
+    </form>
+
+    <div class="status-bar" id="statusBar">
+      <span id="statusText"></span>
+      <div class="progress-bar"><div class="progress-bar-fill" id="progressFill"></div></div>
+    </div>
+  </div>
+
+  <div id="resultsArea"></div>
+
+  <div class="disclaimer">
+    ⚠️ 本系统数据来源于 <a href="https://www.gaokao.cn" target="_blank">掌上高考(gaokao.cn)</a> 公开数据接口，已涵盖2021-2024年各省录取数据。<br>
+    2025年数据发布后将自动更新可用年份。正式填报志愿请以各省教育考试院官方指南为准。
+  </div>
+</div>
+
+<script>
+const form = document.getElementById('queryForm');
+const submitBtn = document.getElementById('submitBtn');
+const statusBar = document.getElementById('statusBar');
+const statusText = document.getElementById('statusText');
+const progressFill = document.getElementById('progressFill');
+const resultsArea = document.getElementById('resultsArea');
+const provinceSelect = document.getElementById('province');
+
+// 加载省份列表
+async function loadProvinces() {
+  try {
+    const resp = await fetch('/api/provinces');
+    const data = await resp.json();
+    data.provinces.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.name;
+      opt.textContent = p.name;
+      opt.dataset.type = p.type;
+      provinceSelect.appendChild(opt);
+    });
+    // 省份切换时更新科类提示
+    provinceSelect.addEventListener('change', updateSubjectHint);
+    updateSubjectHint();
+  } catch (e) {
+    provinceSelect.innerHTML = '<option value="">加载省份列表失败，请刷新重试</option>';
+  }
+}
+
+// 新高考省份类型说明映射
+const GAOKAO_TYPE_HINTS = {
+  'old': '🏛️ 传统文理分科 · 理科=理科类，文科=文史类',
+  'new_312': '📐 新高考3+1+2 · 理科=物理科目组，文科=历史科目组',
+  'new_6To3': '🔀 新高考6选3 · 不分文理，系统自动使用综合数据',
+  'new_7To3': '🔀 新高考7选3 · 不分文理，系统自动使用综合数据',
+};
+
+const GAOKAO_TYPE_NOTES = {
+  'old': '',
+  'new_312': '',
+  'new_6To3': '💡 该省份为6选3模式，不分文理，选"理科"或"文科"推荐结果相同',
+  'new_7To3': '💡 该省份为7选3模式，不分文理，选"理科"或"文科"推荐结果相同',
+};
+
+function updateSubjectHint() {
+  const opt = provinceSelect.selectedOptions[0];
+  const hintEl = document.getElementById('subjectHint');
+  if (!opt || !opt.dataset.type) {
+    hintEl.textContent = '';
+    return;
+  }
+  const type = opt.dataset.type;
+  const hint = GAOKAO_TYPE_HINTS[type] || '';
+  const note = GAOKAO_TYPE_NOTES[type] || '';
+  hintEl.innerHTML = hint + (note ? '<br>' + note : '');
+}
+loadProvinces();
+
+function setStatus(type, text, progress = 0) {
+  statusBar.className = 'status-bar ' + type;
+  statusText.textContent = text;
+  if (progress > 0) {
+    progressFill.style.width = progress + '%';
+  }
+}
+function hideStatus() {
+  statusBar.className = 'status-bar';
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  
+  const province = provinceSelect.value;
+  const score = parseInt(document.getElementById('score').value);
+  const subject = document.querySelector('input[name="subject"]:checked').value;
+  const year = parseInt(document.getElementById('year').value);
+  
+  if (!province) { alert('请选择省份'); return; }
+  if (!score || score < 0 || score > 750) { alert('请输入有效的分数(0-750)'); return; }
+  
+  // 显示加载状态
+  submitBtn.disabled = true;
+  submitBtn.textContent = '⏳ 查询中，请稍候...';
+  setStatus('loading', '正在获取数据，首次查询需缓存各院校录取数据，请耐心等待...\n（后续查询将秒级响应）', 10);
+  resultsArea.innerHTML = '';
+  
+  // 进度模拟（实际是后端在逐个查询院校）
+  let progress = 10;
+  const progressInterval = setInterval(() => {
+    if (progress < 85) {
+      progress += Math.random() * 4;
+      progressFill.style.width = Math.min(progress, 85) + '%';
+    }
+  }, 2000);
+  
+  try {
+    const resp = await fetch(`/api/recommend?province=${encodeURIComponent(province)}&score=${score}&subject=${encodeURIComponent(subject)}&year=${year}`);
+    const data = await resp.json();
+    
+    clearInterval(progressInterval);
+    progressFill.style.width = '100%';
+    
+    if (!resp.ok) {
+      setStatus('error', `查询失败：${data.detail || '未知错误'}`);
+      submitBtn.disabled = false;
+      submitBtn.textContent = '💡 开始智能推荐';
+      return;
+    }
+    
+    // 显示结果
+    hideStatus();
+    renderResults(data, province, score, subject);
+  } catch (e) {
+    clearInterval(progressInterval);
+    setStatus('error', '网络连接失败，请检查服务器状态后重试');
+  }
+  
+  submitBtn.disabled = false;
+  submitBtn.textContent = '💡 开始智能推荐';
+});
+
+function renderResults(data, province, score, subject) {
+  const recs = data.recommendations;
+  
+  if (!recs || recs.length === 0) {
+    resultsArea.innerHTML = `
+      <div class="card no-results">
+        <div style="font-size:3em;margin-bottom:10px;">🤔</div>
+        <h3 style="color:#ccddff;">未找到匹配推荐</h3>
+        <p>可能原因：分数范围暂无匹配院校数据，或该省份${subject}数据暂未加载完成。</p>
+        <p>建议尝试其他分数或稍后重试（首次查询可能需要2-5分钟）。</p>
+      </div>`;
+    return;
+  }
+  
+  const timeStr = data.elapsed < 60 
+    ? `${data.elapsed}秒` 
+    : `${Math.floor(data.elapsed/60)}分${Math.round(data.elapsed%60)}秒`;
+  
+  let html = `
+    <div class="card">
+      <div class="results-header">
+        <h2>🎯 推荐结果（共${recs.length}个推荐）</h2>
+        <div class="meta">
+          ${province} · ${subject} · ${score}分 · 参考${data.year}年数据 · 查询耗时${timeStr}
+        </div>
+      </div>
+      <div id="recommendations">`;
+  
+  recs.forEach((r, i) => {
+    const rankClass = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : 'rank-other';
+    const diffClass = r.score_diff >= 0 ? 'diff-positive' : 'diff-negative';
+    const diffText = r.score_diff >= 0 ? `+${r.score_diff}` : `${r.score_diff}`;
+    const diffSymbol = r.score_diff >= 0 ? '📉' : '📈';
+    
+    html += `
+      <div class="result-card" id="card-${r.rank}">
+        <div class="result-header">
+          <div style="display:flex;align-items:center;flex:1;">
+            <div class="result-rank ${rankClass}">${r.rank}</div>
+            <div class="result-school">
+              <div>
+                <span class="result-school-name">${r.school_name}</span>
+                <span class="result-school-level">${r.school_level}</span>
+              </div>
+              <div class="result-major">⭐ ${r.major_name}</div>
+              <div class="result-tags">
+                ${r.tags.map(t => `<span class="result-tag">${t}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+          <div class="result-score-info">
+            <div>
+              <span class="min-score">${r.min_score}</span>
+              <span class="score-label"> 去年最低分</span>
+            </div>
+            <div class="score-diff ${diffClass}">
+              ${diffSymbol} 你的分数${diffText}分
+            </div>
+            <div class="result-meta">
+              <span>📊 平均 ${r.avg_score}分</span>
+              ${(r.admit_count && r.admit_count !== '0' && r.admit_count !== '-') ? `<span>👥 录取${r.admit_count}人</span>` : ''}
+            </div>
+          </div>
+        </div>
+        ${r.batch ? `<div class="result-meta"><span>📋 ${r.batch}</span></div>` : ''}
+        <div class="result-reason">${r.reason}</div>
+        ${r.all_majors && r.all_majors.length > 1 ? `
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.06);">
+          <button onclick="toggleMajors(${r.rank})" style="background:none;border:1px solid rgba(255,255,255,0.12);color:#99aacc;padding:6px 14px;border-radius:8px;cursor:pointer;font-size:0.82em;width:100%;text-align:center;transition:all 0.2s;" 
+            onmouseover="this.style.borderColor='#667eea';this.style.color='#ccddff'"
+            onmouseout="this.style.borderColor='rgba(255,255,255,0.12)';this.style.color='#99aacc'">
+            📋 查看该校全部可报专业（共${r.all_majors.length}个）
+          </button>
+          <div id="majors-${r.rank}" style="display:none;margin-top:8px;">
+            ${r.all_majors.map((m, mi) => {
+              const md = m.score_diff >= 0 ? '+' + m.score_diff : '' + m.score_diff;
+              const hotClass = m.hotness >= 88 ? '🔥' : m.hotness >= 80 ? '👍' : '';
+              return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,0.03);margin-bottom:4px;font-size:0.85em;">
+                <span style="color:#ccddff;">${hotClass} ${m.name}</span>
+                <span style="color:#8888bb;">最低 ${m.min_score}分 <span class="${m.score_diff >= 0 ? 'diff-positive' : 'diff-negative'}">(${m.score_diff >= 0 ? '+' : ''}${m.score_diff})</span></span>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>` : ''}
+      </div>`;
+  });
+  
+  html += `
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:0.85em;color:#7777aa;line-height:1.7;padding:0 8px;">
+        <strong>💡 填报策略建议</strong><br>
+        🚀 <strong>冲刺</strong>：分数低于院校去年最低分，但差距在5分以内，可以尝试报考<br>
+        ✅ <strong>稳妥</strong>：分数与去年最低分持平或略高，录取概率较高<br>
+        🛡️ <strong>保底</strong>：分数明显高于去年最低分，录取把握很大<br>
+        <br>
+        ⚠️ 以上推荐基于2024年录取数据，实际录取线每年会有波动。
+        建议结合省排名、招生计划变动等因素综合判断。
+      </div>
+    </div>`;
+  
+  resultsArea.innerHTML = html;
+}
+
+function toggleMajors(rank) {
+  const el = document.getElementById(`majors-${rank}`);
+  const btn = document.querySelector(`#card-${rank} button`);
+  if (el) {
+    const isHidden = el.style.display === 'none' || !el.style.display;
+    el.style.display = isHidden ? 'block' : 'none';
+    if (btn) {
+      const count = el.children.length;
+      btn.innerHTML = isHidden 
+        ? `📋 收起专业列表`
+        : `📋 查看该校全部可报专业（共${count}个）`;
+    }
+  }
+}
+</script>
+</body>
+</html>

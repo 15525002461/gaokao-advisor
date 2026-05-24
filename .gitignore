@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.db
+cache/
+venv/
+venv_arm/
+.env
+*/node_modules/
+*.egg-info/
+dist/
+.DS_Store
+*.log
+/tmp/
+serveo*.log
+tunnel*.sh
